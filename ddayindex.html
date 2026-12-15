@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여행 D-day</title>
+<style>
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-6SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-8ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+/* 오대산체: 컴퓨터에 설치돼 있으면 그대로 씀 */
+@font-face { font-family: 'Odaesan'; src: local('KNPS오대산체'), local('KNPSOdaesan'), local('KnpsOdaesan'), local('KNPSOdaesan-Regular'), local('KNPS Odaesan'); }
+:root { --ink: #2F3B57; --gray: #2F3B57B3; --muted: #2F3B5780; --accent: #4E52A0; --sky: #C9DCE9; --lav: #DCDBEE; --well: #FFFFFF73; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+body { font-family: 'Paperlogy', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: var(--ink); padding: 4px; }
+.card { position: relative; display: flex; gap: 28px; align-items: stretch; padding: 24px 28px; border-radius: 22px; background: linear-gradient(180deg, var(--sky), var(--lav)); overflow: hidden; min-height: 200px; }
+.sparkle { position: absolute; fill: #F6E38F; opacity: .8; z-index: 0; pointer-events: none; }
+.hero, .list { z-index: 1; }
+.hero { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: space-between; min-width: 190px; position: relative; }
+.top { display: flex; align-items: center; gap: 10px; }
+.label { font-family: 'Odaesan', 'Paperlogy', sans-serif; font-size: 22px; color: var(--gray); }
+.big { font-weight: 800; font-size: 68px; line-height: 1.05; letter-spacing: -1px; margin-top: 6px; }
+.big.word { font-size: 44px; }
+.date { font-size: 16px; color: var(--gray); margin-top: 6px; }
+.list { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; position: relative; }
+.head { font-family: 'Odaesan', 'Paperlogy', sans-serif; font-size: 20px; margin-bottom: 4px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--well); }
+.row .name { font-weight: 600; font-size: 16px; }
+.row .when { font-size: 13px; color: var(--gray); margin-top: 2px; }
+.row .d { margin-left: auto; font-weight: 800; font-size: 18px; white-space: nowrap; }
+.row .d.tbd { color: var(--muted); font-weight: 600; }
+.row .mini { flex: 0 0 auto; }
+.empty { color: var(--gray); font-size: 15px; }
+@media (max-width: 520px) { .card { flex-direction: column; gap: 18px; } }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #EEF1FA; --gray: #EEF1FAB3; --muted: #EEF1FA80; --accent: #D2CFFA; --sky: #252E48; --lav: #322F4E; --well: #FFFFFF14; }
+}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="hero">
+    <div>
+      <div class="top"><span class="label" id="label"></span><span id="star"></span></div>
+      <div class="big" id="big"></div>
+    </div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+<script>
+const TRIPS = [
+  { name: "핀란드 라플란드", short: "핀란드", start: [2026, 12, 29], end: [2027, 1, 8] },
+  { name: "도쿄", short: "도쿄", month: [2027, 2] },
+  { name: "안필드 직관", short: "리버풀", start: [2027, 4, 30], end: [2027, 5, 7] },
+];
+const DAY = 86400000, dayAt = (y, m, d) => Date.UTC(y, m - 1, d) / DAY;
+const todaySeoul = () => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date())) p[type] = +value; return dayAt(p.year, p.month, p.day); };
+const fmt = (day, o) => new Intl.DateTimeFormat("ko-KR", { timeZone: "UTC", ...o }).format(new Date(day * DAY));
+
+// 통통한 웃는 별
+function starSVG(size, face = true) {
+  const c = [50, 55], pt = (deg, r) => [c[0] + r * Math.cos(deg * Math.PI / 180), c[1] + r * Math.sin(deg * Math.PI / 180)];
+  const inner = i => pt(-54 + 72 * i, 30); let d = "M" + inner(-1).join(" ");
+  for (let i = 0; i < 5; i++) d += " Q" + pt(-90 + 72 * i, 52).join(" ") + " " + inner(i).join(" ");
+  d += " Z";
+  const f = face ? `<circle cx="36" cy="62" r="5" fill="#F2A7B5"/><circle cx="64" cy="62" r="5" fill="#F2A7B5"/>
+    <circle cx="42" cy="55" r="3.2" fill="#4A3A0A"/><circle cx="58" cy="55" r="3.2" fill="#4A3A0A"/>
+    <path d="M45.5 60.5 Q50 65 54.5 60.5" stroke="#4A3A0A" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : "";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" fill="#F6E38F" stroke="#5A4A0E" stroke-width="${face ? 4 : 6}" stroke-linejoin="round"/>${f}</svg>`;
+}
+
+function render() {
+  const today = todaySeoul();
+  const list = TRIPS.map(t => {
+    if (t.start) { const s = dayAt(...t.start), e = dayAt(...t.end); return { ...t, s, e, n: s - today, on: today >= s && today <= e, dated: true }; }
+    return { ...t, s: dayAt(t.month[0], t.month[1], 1), e: dayAt(t.month[0], t.month[1] + 1, 0), dated: false };
+  }).filter(t => t.e >= today).sort((a, b) => a.s - b.s);
+  const dText = t => !t.dated ? "미정" : t.on ? "여행 중" : t.n === 0 ? "D-Day" : "D-" + t.n;
+  const when = t => t.dated ? fmt(t.s, { month: "long", day: "numeric", weekday: "short" }) : t.month[1] + "월 · 날짜 미정";
+  const next = list[0], big = document.getElementById("big");
+  document.getElementById("star").innerHTML = starSVG(44);
+  if (!next) {
+    document.getElementById("label").textContent = "다음 여행";
+    big.textContent = "계획 중"; big.classList.add("word");
+    document.getElementById("date").textContent = "새 여행을 기다려요";
+  } else {
+    document.getElementById("label").textContent = next.on ? next.short + " 여행" : next.dated ? next.short + "까지" : next.short;
+    big.textContent = next.on ? "여행 중" : next.dated ? dText(next) : next.month[1] + "월";
+    big.classList.toggle("word", !next.dated || next.on);
+    document.getElementById("date").textContent = next.on ? fmt(next.e, { month: "long", day: "numeric" }) + "까지" : when(next);
+  }
+  const rest = list.slice(1), box = document.getElementById("list");
+  box.innerHTML = `<div class="head">다음 여행</div>` + (rest.length ? rest.map(t => `
+    <div class="row"><span class="mini">${starSVG(22, false)}</span>
+      <div><div class="name">${t.name}</div><div class="when">${when(t)}</div></div>
+      <span class="d ${t.dated ? "" : "tbd"}">${dText(t)}</span></div>`).join("") : `<div class="empty">다음 여행이 정해지면 여기에 떠요</div>`);
+  // 반짝이 별 몇 개
+  const card = document.getElementById("card");
+  [[ "30%", "10%", 9 ], [ "28%", "80%", 7 ], [ "96%", "5%", 6 ]].forEach(([l, t, s]) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    el.setAttribute("viewBox", "0 0 20 20"); el.setAttribute("width", s * 2); el.setAttribute("height", s * 2); el.classList.add("sparkle");
+    el.style.left = l; el.style.top = t; el.innerHTML = '<path d="M10 0 Q11 9 20 10 Q11 11 10 20 Q9 11 0 10 Q9 9 10 0Z"/>';
+    card.appendChild(el);
+  });
+}
+render();
+setInterval(render, 60 * 60 * 1000);
+</script>
+</body>
+</html>
